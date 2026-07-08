@@ -190,8 +190,17 @@ def _flatten_compound_value(  # pylint: disable=too-many-return-statements
         )
     if hasattr(value, "model_dump"):
         try:
+            if isinstance(value, type) and hasattr(value, "model_json_schema"):
+                # A Pydantic model *class* (e.g. a structured-output response
+                # schema passed in a request) exposes ``model_dump`` as an unbound
+                # method, so calling it raises ``TypeError``. Capture the model's
+                # JSON schema instead, which is more informative than falling back
+                # to the bare ``str(value)`` below.
+                model_value = value.model_json_schema()
+            else:
+                model_value = value.model_dump()
             return _flatten_dict(
-                value.model_dump(),
+                model_value,
                 key_prefix=key,
                 exclude_keys=exclude_keys,
                 rename_keys=rename_keys,

@@ -172,9 +172,18 @@ def test_flatten_with_pydantic_model_value():
         "foo.str_value": "bar",
         "foo.int_value": 123,
     }
-    assert dict_util.flatten_dict({"foo": PydanticModel}) == {
-        "foo": "<class 'tests.utils.test_dict_util.PydanticModel'>"
-    }
+
+
+def test_flatten_with_pydantic_model_class():
+    # A Pydantic model *class* (rather than an instance) is flattened via its JSON
+    # schema, which is more informative than a bare ``str(value)`` and does not
+    # raise ``TypeError`` from calling the unbound ``model_dump``.
+    output = dict_util.flatten_dict({"foo": PydanticModel})
+    assert output == dict_util.flatten_dict(
+        {"foo": PydanticModel.model_json_schema()}
+    )
+    assert output["foo.title"] == "PydanticModel"
+    assert output["foo.properties.str_value.title"] == "Str Value"
 
 
 def test_flatten_with_model_dumpable_value():
